@@ -3,6 +3,8 @@ export interface User {
     name: string;
     email: string;
     email_verified_at?: string;
+    locale: string;
+    theme_preference: string;
 }
 
 export type PageProps<
@@ -10,5 +12,10 @@ export type PageProps<
 > = T & {
     auth: {
         user: User;
+    };
+    locale: string;
+    flash: {
+        success: string | null;
+        error: string | null;
     };
 };

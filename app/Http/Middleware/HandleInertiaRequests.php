@@ -34,6 +34,19 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'locale' => app()->getLocale(),
+            'translations' => function () {
+                return [
+                    'common' => __('common'),
+                    'booking' => __('booking'),
+                    'menu' => __('menu'),
+                    'auth' => __('auth'),
+                ];
+            },
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+            ],
         ];
     }
 }
