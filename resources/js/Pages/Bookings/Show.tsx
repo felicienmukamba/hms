@@ -32,7 +32,9 @@ export default function Show({ booking }: Props) {
         cancelled: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
     };
 
-    const clientName = booking.client.company_name || `${booking.client.first_name} ${booking.client.last_name}`;
+    const clientName = booking.client
+        ? (booking.client.company_name || `${booking.client.first_name} ${booking.client.last_name}`)
+        : 'Client non identifié';
 
     return (
         <AuthenticatedLayout

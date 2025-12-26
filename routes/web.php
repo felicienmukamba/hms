@@ -55,6 +55,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::get('/room-service/{room}/{token}', [PublicMenuController::class, 'show'])
     ->name('public.menu');
+Route::get('/restaurant-menu/{token}', [PublicMenuController::class, 'showTableMenu'])
+    ->name('public.table_menu');
+Route::post('/public/order', [PublicOrderController::class, 'store'])->name('public.order.store');
+Route::post('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
 // Public Booking Flow
 use App\Http\Controllers\PublicBookingController;

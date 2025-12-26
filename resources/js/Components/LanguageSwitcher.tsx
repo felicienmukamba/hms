@@ -1,53 +1,52 @@
-import React, { useState } from 'react';
-import { usePage, router } from '@inertiajs/react';
-import { Languages, Check } from 'lucide-react';
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import React from 'react';
+import { useForm, usePage } from '@inertiajs/react';
+import { Languages } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/Components/ui/dropdown-menu";
 
 export default function LanguageSwitcher() {
-    const { locale } = usePage().props as any;
+    const { locale } = usePage<any>().props;
+    const { post } = useForm({});
 
-    const languages = [
+    const locales = [
         { code: 'fr', name: 'Français', flag: '🇫🇷' },
         { code: 'en', name: 'English', flag: '🇺🇸' },
         { code: 'sw', name: 'Kiswahili', flag: '🇹🇿' },
     ];
 
-    const currentLang = languages.find(l => l.code === locale) || languages[0];
+    const currentLocale = locales.find(l => l.code === locale) || locales[0];
 
-    const changeLanguage = (code: string) => {
-        router.post(route('set-locale'), { locale: code }, {
+    const switchLanguage = (code: string) => {
+        post(route('locale.update', { locale: code }), {
             preserveScroll: true,
-            onSuccess: () => window.location.reload(),
         });
     };
 
     return (
-        <DropdownMenu.Root>
-            <DropdownMenu.Trigger asChild>
-                <button className="flex items-center gap-2 px-3 py-2 rounded-xl bg-accent hover:bg-accent/80 transition-colors">
-                    <span className="text-lg">{currentLang.flag}</span>
-                    <span className="text-sm font-bold uppercase">{currentLang.code}</span>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 transition-colors">
+                    <span className="text-lg">{currentLocale.flag}</span>
+                    <span className="text-sm font-bold uppercase tracking-wider hidden sm:inline">{currentLocale.code}</span>
                 </button>
-            </DropdownMenu.Trigger>
-
-            <DropdownMenu.Content
-                className="z-[100] min-w-[150px] bg-card border border-border rounded-2xl p-2 shadow-2xl shadow-black/20 animate-in slide-in-from-top-2 duration-200"
-                sideOffset={8}
-            >
-                {languages.map((lang) => (
-                    <DropdownMenu.Item
-                        key={lang.code}
-                        onClick={() => changeLanguage(lang.code)}
-                        className="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-accent cursor-pointer outline-none transition-colors"
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40 rounded-2xl p-2">
+                {locales.map((l) => (
+                    <DropdownMenuItem
+                        key={l.code}
+                        onClick={() => switchLanguage(l.code)}
+                        className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer ${locale === l.code ? 'bg-primary/5 text-primary' : 'hover:bg-slate-50'
+                            }`}
                     >
-                        <div className="flex items-center gap-3">
-                            <span className="text-lg">{lang.flag}</span>
-                            <span className="text-sm font-semibold">{lang.name}</span>
-                        </div>
-                        {locale === lang.code && <Check size={16} className="text-primary" />}
-                    </DropdownMenu.Item>
+                        <span className="text-lg">{l.flag}</span>
+                        <span className="font-bold text-sm">{l.name}</span>
+                    </DropdownMenuItem>
                 ))}
-            </DropdownMenu.Content>
-        </DropdownMenu.Root>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

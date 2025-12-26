@@ -21,13 +21,22 @@ class PublicMenuController extends Controller
             ]);
         }
 
-        // Get localized menu (default to French for now)
-        $menu = $menuService->getMenuByLocale(app()->getLocale());
-
         return Inertia::render('PublicMenu', [
+            'type' => 'room_service',
             'room' => $room,
             'booking' => $booking->load('client'),
-            'menu' => $menu,
+            'menu' => $menuService->getMenuWithItems(),
+        ]);
+    }
+
+    public function showTableMenu(string $token, MenuService $menuService)
+    {
+        $table = \App\Models\RestaurantTable::where('qr_token', $token)->firstOrFail();
+
+        return Inertia::render('PublicMenu', [
+            'type' => 'restaurant',
+            'table' => $table,
+            'menu' => $menuService->getMenuWithItems(),
         ]);
     }
 }

@@ -1,99 +1,159 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { gsap } from 'gsap';
-import { ChevronRight, ChevronLeft, Check, Sparkles } from 'lucide-react';
+import { X, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 
 interface Step {
+    target: string;
     title: string;
     description: string;
-    target?: string;
+    position?: 'top' | 'bottom' | 'left' | 'right';
+    image?: string;
 }
 
-export default function OnboardingTour({ steps, onComplete }: { steps: Step[], onComplete: () => void }) {
+interface OnboardingTourProps {
+    steps: Step[];
+    onComplete: () => void;
+}
+
+export default function OnboardingTour({ steps, onComplete }: OnboardingTourProps) {
+    const [isVisible, setIsVisible] = useState(true);
     const [currentStep, setCurrentStep] = useState(0);
-    const containerRef = useRef<HTMLDivElement>(null);
-    const contentRef = useRef<HTMLDivElement>(null);
+    const tooltipRef = useRef<HTMLDivElement>(null);
+    const highlightRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        // Initial animation
-        gsap.fromTo(containerRef.current,
-            { opacity: 0, scale: 0.9, y: 20 },
-            { opacity: 1, scale: 1, y: 0, duration: 0.5, ease: 'back.out(1.7)' }
-        );
-    }, []);
+        if (isVisible && steps[currentStep]) {
+            updatePosition();
+        }
+    }, [isVisible, currentStep]);
 
-    useEffect(() => {
-        // Step transition animation
-        gsap.fromTo(contentRef.current,
-            { x: 50, opacity: 0 },
-            { x: 0, opacity: 1, duration: 0.4, ease: 'power2.out' }
-        );
-    }, [currentStep]);
+    const updatePosition = () => {
+        const step = steps[currentStep];
+        const element = document.querySelector(step.target);
 
-    const handleNext = () => {
-        if (currentStep < steps.length - 1) {
-            setCurrentStep(currentStep + 1);
-        } else {
-            gsap.to(containerRef.current, {
-                opacity: 0,
-                scale: 0.9,
-                y: 20,
+        if (!element || !tooltipRef.current || !highlightRef.current) return;
+
+        const rect = element.getBoundingClientRect();
+        const padding = 8;
+
+        // Position highlight
+        gsap.to(highlightRef.current, {
+            top: rect.top - padding,
+            left: rect.left - padding,
+            width: rect.width + padding * 2,
+            height: rect.height + padding * 2,
+            duration: 0.5,
+            ease: 'power3.inOut',
+        });
+
+        // Position tooltip
+        let top = 0;
+        let left = 0;
+        const position = step.position || 'bottom';
+
+        switch (position) {
+            case 'right':
+                top = rect.top + rect.height / 2;
+                left = rect.right + 20;
+                break;
+            case 'bottom':
+                top = rect.bottom + 20;
+                left = rect.left + rect.width / 2;
+                break;
+            case 'left':
+                top = rect.top + rect.height / 2;
+                left = rect.left - 320;
+                break;
+            case 'top':
+                top = rect.top - 200;
+                left = rect.left + rect.width / 2;
+                break;
+        }
+
+        gsap.fromTo(tooltipRef.current,
+            { opacity: 0, scale: 0.9, y: 10 },
+            {
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                top,
+                left,
                 duration: 0.4,
-                onComplete: onComplete
-            });
+                ease: 'back.out(1.7)'
+            }
+        );
+    };
+
+    const next = () => {
+        if (currentStep < steps.length - 1) {
+            setCurrentStep(s => s + 1);
+        } else {
+            finish();
         }
     };
 
+    const prev = () => {
+        if (currentStep > 0) {
+            setCurrentStep(s => s - 1);
+        }
+    };
+
+    const finish = () => {
+        setIsVisible(false);
+        onComplete();
+    };
+
+    if (!isVisible) return null;
+
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[9999] pointer-events-none">
+            {/* Dark Backdrop with Hole */}
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px]" />
+
+            {/* Highlight Box */}
             <div
-                ref={containerRef}
-                className="w-full max-w-md bg-card border border-border rounded-[2rem] shadow-2xl overflow-hidden shadow-primary/10"
+                ref={highlightRef}
+                className="absolute border-2 border-primary rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.5)] pointer-events-none transition-all duration-300"
+            />
+
+            {/* Tooltip */}
+            <div
+                ref={tooltipRef}
+                className="absolute w-80 bg-white rounded-[2rem] p-6 shadow-2xl pointer-events-auto border border-slate-200"
             >
-                <div className="p-8">
-                    <div className="flex justify-between items-center mb-10">
-                        <div className="flex gap-1.5">
-                            {steps.map((_, i) => (
-                                <div
-                                    key={i}
-                                    className={`h-1.5 rounded-full transition-all duration-300 ${i === currentStep ? 'w-8 bg-primary' : 'w-2 bg-muted'}`}
-                                />
-                            ))}
-                        </div>
-                        <span className="text-xs font-bold text-muted-foreground tracking-widest uppercase">
-                            Étape {currentStep + 1} de {steps.length}
-                        </span>
-                    </div>
+                <button onClick={finish} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                    <X size={18} />
+                </button>
 
-                    <div ref={contentRef}>
-                        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-6 animate-pulse">
-                            <Sparkles size={32} />
-                        </div>
-                        <h2 className="text-2xl font-bold mb-3 tracking-tight">{steps[currentStep].title}</h2>
-                        <p className="text-muted-foreground leading-relaxed mb-10">
-                            {steps[currentStep].description}
-                        </p>
-                    </div>
+                <div className="mb-4">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-primary bg-primary/10 px-3 py-1 rounded-full">
+                        Étape {currentStep + 1} de {steps.length}
+                    </span>
+                    <h3 className="text-lg font-black mt-3 uppercase tracking-tight">{steps[currentStep].title}</h3>
+                    <p className="text-slate-500 text-sm mt-2 leading-relaxed font-medium">
+                        {steps[currentStep].description}
+                    </p>
+                </div>
 
-                    <div className="flex gap-4">
-                        {currentStep > 0 && (
-                            <button
-                                onClick={() => setCurrentStep(currentStep - 1)}
-                                className="flex-1 py-4 flex items-center justify-center gap-2 font-bold text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <ChevronLeft size={20} /> Retour
-                            </button>
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                    <button
+                        onClick={prev}
+                        disabled={currentStep === 0}
+                        className="p-2 rounded-xl hover:bg-slate-100 disabled:opacity-0 transition-all"
+                    >
+                        <ChevronLeft size={20} />
+                    </button>
+
+                    <button
+                        onClick={next}
+                        className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white font-black text-xs rounded-xl shadow-lg shadow-primary/20 hover:scale-105 transition-all"
+                    >
+                        {currentStep === steps.length - 1 ? (
+                            <>TERMINER <CheckCircle2 size={16} /></>
+                        ) : (
+                            <>SUIVANT <ChevronRight size={16} /></>
                         )}
-                        <button
-                            onClick={handleNext}
-                            className="flex-[2] py-4 bg-primary text-primary-foreground rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20"
-                        >
-                            {currentStep === steps.length - 1 ? (
-                                <>Terminer <Check size={20} /></>
-                            ) : (
-                                <>Continuer <ChevronRight size={20} /></>
-                            )}
-                        </button>
-                    </div>
+                    </button>
                 </div>
             </div>
         </div>

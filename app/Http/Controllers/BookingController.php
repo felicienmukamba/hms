@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\Room;
 use App\Models\RoomType;
 use App\Models\CorporatePartner;
+use App\Models\Guest;
 use Inertia\Inertia;
 
 class BookingController extends Controller
@@ -29,8 +30,9 @@ class BookingController extends Controller
     {
         return Inertia::render('Bookings/Create', [
             'room_types' => RoomType::all(),
-            'rooms' => Room::where('status', 'available')->get(),
-            'corporate_partners' => CorporatePartner::all(),
+            'rooms' => Room::with('roomType')->where('status', 'available')->get(),
+            'guests' => Guest::all(),
+            'partners' => CorporatePartner::all(),
         ]);
     }
 
@@ -58,8 +60,8 @@ class BookingController extends Controller
     {
         return Inertia::render('Bookings/Edit', [
             'booking' => $booking->load(['client', 'room']),
-            'rooms' => Room::all(),
-            'corporate_partners' => CorporatePartner::all(),
+            'rooms' => Room::with('roomType')->get(),
+            'partners' => CorporatePartner::all(),
         ]);
     }
 
